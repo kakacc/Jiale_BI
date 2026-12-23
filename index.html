@@ -105,6 +105,7 @@
   .filters { padding: 0 20px 16px; }
   .filter-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
   .filter-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; line-height: 16px; }
+  .filter-note { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 18px; }
   .date-filter { display: flex; flex: 1 1 172px; gap: 8px 10px; min-width: 0; flex-wrap: wrap; }
   .date-filter:has(.custom-dates:not([hidden])) { flex: 2 1 380px; }
   .period-picker { flex: 1 1 110px; min-width: 0; }
@@ -199,6 +200,12 @@
   .sort-indicator { color: var(--blue-dark); padding-left: 4px; }
   th[aria-sort="none"] .sort-indicator { color: #687990; }
   tbody tr:hover { background: #f7faff; }
+  .stock-warning {
+    margin: 0 20px 12px; padding: 9px 12px; border: 1px solid #f4c9c9;
+    border-radius: 7px; background: #fff2f2; color: #a62830; line-height: 1.6;
+  }
+  .stock-alert-row, tbody .stock-alert-row:hover { background: #fff5f5; }
+  .stock-alert-row .stock-alert-cell { color: #b22833; font-weight: 700; }
   .photo-button {
     display: block; margin: auto; padding: 0; border: 1px solid #dbe3ef;
     border-radius: 6px; background: #f1f3f6; cursor: zoom-in;
@@ -213,8 +220,10 @@
   .photo-preview .product-picture { width: min(480px, calc(100vw - 32px), 72vh); background: #f1f3f6; }
   .empty { text-align: center; height: 104px; color: var(--muted); }
   #user-table thead th { white-space: nowrap; }
+  #user-table thead th[data-metric="3"] { width: 152px; }
   .comparison-heading { background: #edf2fb; }
   .comparison-subtitle { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; font-weight: 400; }
+  .metric-formula-note { color: var(--muted); font-size: 12px; line-height: 1.6; }
   .metric-comparison { display: inline-flex; align-items: center; gap: 5px; }
   .trend-arrow { font-weight: 700; }
   .trend-up { color: #087853; }
@@ -236,6 +245,7 @@
     main { padding: 16px 12px; gap: 14px; }
     .topbar { padding: 0 14px; }
     .table-toolbar, .filters, .metadata, .sources, .pager { padding-inline: 13px; }
+    .stock-warning { margin-inline: 13px; }
     .filter-grid { gap: 10px; }
   }
   @media (max-width: 460px) {
@@ -344,6 +354,11 @@
               <span class="filter-label" aria-hidden="true">尺码</span>
               <details id="size" name="variant-filters" data-label="尺码"></details>
             </div>
+            <div class="multi-filter">
+              <span class="filter-label" aria-hidden="true">新老客</span>
+              <details id="stock-customer" name="variant-filters" data-label="新老客"></details>
+              <span class="filter-note" id="stock-customer-note">筛选仅影响总销量与门店销量</span>
+            </div>
             <div class="table-actions">
               <button type="button" class="report-action" id="columns-button" popovertarget="column-options">
                 显示列<span class="report-action-icon column-list-icon" aria-hidden="true"></span>
@@ -355,6 +370,7 @@
             </div>
           </div>
         </div>
+        <div class="stock-warning" id="stock-warning" role="status" hidden></div>
         <div class="table-scroll">
           <table aria-labelledby="table-heading" id="spu-table">
             <thead><tr id="group-headers"></tr><tr id="metric-headers"></tr></thead>
@@ -374,6 +390,7 @@
       <section class="card detail" id="user-detail" aria-labelledby="user-table-heading" hidden>
         <header class="table-toolbar">
           <div class="table-heading"><h2 id="user-table-heading">新老客</h2></div>
+          <p class="metric-formula-note" id="customer-average-formula">客户平均消费金额 = 净销售额 / 客户数</p>
         </header>
         <div class="filters" role="group" aria-label="用户报表筛选器">
           <div class="filter-grid">
@@ -422,13 +439,15 @@
                 <th scope="col">日期</th>
                 <th scope="col">门店</th>
                 <th scope="col">新老客</th>
-                <th scope="col">客户数</th>
-                <th scope="col">净销售额</th>
-                <th scope="col">净销量</th>
+                <th scope="col" data-metric="0">客户数</th>
+                <th scope="col" data-metric="1">净销售额</th>
+                <th scope="col" data-metric="2">净销量</th>
+                <th scope="col" data-metric="3">客户平均消费金额</th>
                 <th scope="col" class="comparison-heading group-start">对比日期</th>
-                <th scope="col" class="comparison-heading">客户数<small class="comparison-subtitle">对比日期</small></th>
-                <th scope="col" class="comparison-heading">净销售额<small class="comparison-subtitle">对比日期</small></th>
-                <th scope="col" class="comparison-heading">净销量<small class="comparison-subtitle">对比日期</small></th>
+                <th scope="col" class="comparison-heading" data-metric="0">客户数<small class="comparison-subtitle">对比日期</small></th>
+                <th scope="col" class="comparison-heading" data-metric="1">净销售额<small class="comparison-subtitle">对比日期</small></th>
+                <th scope="col" class="comparison-heading" data-metric="2">净销量<small class="comparison-subtitle">对比日期</small></th>
+                <th scope="col" class="comparison-heading" data-metric="3">客户平均消费金额<small class="comparison-subtitle">对比日期</small></th>
               </tr>
             </thead>
             <tbody id="user-records"></tbody>
@@ -3267,6 +3286,12 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     { key: "valley", label: "Valley Fair", demoDaysOpen: 136 },
     { key: "glendale", label: "Glendale", demoDaysOpen: 102 }
   ];
+  const customerGroups = ["新客", "老客"];
+  const lowStockThreshold = 6;
+  const demoLowStockBalances = {
+    "DEMO-001-黑色-M": [1, 2, 3],
+    "DEMO-002-卡其色-34": [0, 1, 2]
+  };
   const dimensions = [
     { key: "spu", label: "SPU", width: 98 },
     { key: "image", label: "图片", width: 60 },
@@ -3415,6 +3440,8 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
   });
   const color = createMultiFilter("color", "全部颜色", resetPage);
   const size = createMultiFilter("size", "全部尺码", resetPage);
+  const stockCustomers = createMultiFilter("stock-customer", "全部类型", resetPage);
+  byId("stock-customer").querySelector("summary").setAttribute("aria-describedby", "stock-customer-note");
 
   function updateVariantOptions() {
     const available = variants.filter(item => product.matches(item.spu));
@@ -3423,20 +3450,33 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
   }
 
   product.setOptions(products.map(item => item.spu));
+  stockCustomers.setOptions(customerGroups);
   updateVariantOptions();
   startDate.max = dateString(today);
   endDate.max = dateString(today);
 
+  function variantLabel(item) {
+    return [item.spu, item.color, item.size].join("-");
+  }
+
   function demoMetrics(item, index, start, end) {
     const row = { ...item, totalStock: null, total: 0 };
+    const lowStockSample = end >= today / dayMs - 1 ? demoLowStockBalances[variantLabel(item)] : undefined;
+    const includeNewCustomers = stockCustomers.matches("新客");
+    const includeReturningCustomers = stockCustomers.matches("老客");
     stores.forEach((store, storeIndex) => {
       const seed = (index + 5) * (storeIndex + 3);
       const opening = (today / dayMs) - store.demoDaysOpen;
       const days = day => Math.max(0, day - opening + 1);
       const cumulative = day => Math.floor(days(day) * (4 + seed % 12) / 7);
       const totalToEnd = cumulative(end);
-      const sales = totalToEnd - cumulative(start - 1);
-      const stock = end >= opening ? 6 + ((days(end) * 9 + seed) % 83) : null;
+      const totalBeforeStart = cumulative(start - 1);
+      const allSales = totalToEnd - totalBeforeStart;
+      const newCustomerShare = (35 + seed % 31) / 100;
+      const newSales = Math.floor(totalToEnd * newCustomerShare) - Math.floor(totalBeforeStart * newCustomerShare);
+      const sales = (includeNewCustomers ? newSales : 0) +
+        (includeReturningCustomers ? allSales - newSales : 0);
+      const stock = end >= opening ? lowStockSample?.[storeIndex] ?? 6 + ((days(end) * 9 + seed) % 83) : null;
       row[store.key + "-stock"] = stock;
       row[store.key + "-sales"] = sales;
       row[store.key + "-cumulative"] = totalToEnd;
@@ -3563,6 +3603,21 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     return validRange ? [start, end] : [];
   }
 
+  function isLowStock(item) {
+    return item.totalStock !== null && item.totalStock <= lowStockThreshold;
+  }
+
+  function renderStockWarning(rows, date) {
+    const warning = byId("stock-warning");
+    const stockAlerts = rows.filter(isLowStock).map(variantLabel);
+    const [year, month, day] = (date || "").split("-");
+    const message = stockAlerts.length
+      ? stockAlerts.join("、") + "于" + year + "年" + month + "月" + day + "日总库存 ≦ " + lowStockThreshold + "，请及时补货！"
+      : "";
+    warning.hidden = !message;
+    if (warning.textContent !== message) warning.textContent = message;
+  }
+
   function render() {
     const [start, end] = updateDateFilter();
     const validRange = Boolean(end);
@@ -3574,6 +3629,7 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     ).filter(item =>
       product.matches(item.spu) && color.matches(item.color) && size.matches(item.size)
     ) : [];
+    renderStockWarning(filtered, end);
     filtered.sort((left, right) => {
       const first = left[sort.key];
       const second = right[sort.key];
@@ -3591,10 +3647,13 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     body.replaceChildren();
     for (const item of filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage)) {
       const row = body.insertRow();
+      const lowStock = isLowStock(item);
+      if (lowStock) row.classList.add("stock-alert-row");
       for (const field of activeColumns) {
         const cell = row.insertCell();
         const value = item[field.key];
         cell.className = field.summary ? "total-cell" : field.className || "";
+        if (lowStock && field.key === "totalStock") cell.classList.add("stock-alert-cell");
         if (field.key === "image") {
           cell.append(photoButton(item));
         } else {
@@ -3698,7 +3757,6 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     downloadCsv("商品明细_演示.csv", rows);
   });
 
-  const customerGroups = ["新客", "老客"];
   const [userPeriod, userStart, userEnd, userComparison, userPageSize, userPrevious, userNext] =
     ["period", "start-date", "end-date", "comparison", "page-size", "previous", "next"].map(id => byId("user-" + id));
   const userStores = createMultiFilter("user-store", "全部门店", resetUserPage);
@@ -3707,11 +3765,18 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
   const userTable = byId("user-table");
   const userExport = byId("user-export");
   const userColumnOptions = byId("user-column-options");
-  const userColumns = Array.from(userTable.tHead.rows[0].cells, (heading, index) => ({
-    heading, index,
-    label: (heading.querySelector(".comparison-subtitle") ? "对比" : "") + heading.firstChild.textContent.trim()
-  }));
+  const userColumns = Array.from(userTable.tHead.rows[0].cells, (heading, index) => {
+    const comparison = Boolean(heading.querySelector(".comparison-subtitle"));
+    return {
+      heading, index, comparison,
+      metricIndex: heading.hasAttribute("data-metric") ? Number(heading.dataset.metric) : null,
+      label: (comparison ? "对比" : "") + heading.firstChild.textContent.trim()
+    };
+  });
+  const userCurrencyMetrics = new Set([1, 3]);
+  const userSort = { column: null, direction: "ascending" };
   let userPage = 1;
+  let userView;
 
   userPeriod.replaceChildren(...Array.from(period.options, option => option.cloneNode(true)));
   userStart.max = dateString(today);
@@ -3722,7 +3787,32 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
   for (const column of userColumns) {
     addColumnOption(userColumnOptions, column.label, column.index === 0, checked => {
       column.heading.hidden = !checked;
-      renderUserPage();
+      if (!checked && userSort.column === column) {
+        userSort.column = null;
+        resetUserPage();
+      } else {
+        renderUserPage();
+      }
+    });
+    if (column.metricIndex === null) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", column.label);
+    if (column.metricIndex === 3) {
+      button.setAttribute("aria-describedby", "customer-average-formula");
+      button.title = byId("customer-average-formula").textContent;
+    }
+    const indicator = document.createElement("span");
+    indicator.className = "sort-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+    button.append(column.heading.firstChild, indicator);
+    column.heading.prepend(button);
+    column.indicator = indicator;
+    button.addEventListener("click", () => {
+      userSort.direction = userSort.column === column && userSort.direction === "ascending"
+        ? "descending" : "ascending";
+      userSort.column = column;
+      resetUserPage();
     });
   }
   anchorColumnOptions(userColumnOptions, byId("user-columns-button"));
@@ -3746,11 +3836,13 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     const customers = 12 + ((seed % 23 + 23) % 23) + storeIndex * 8 + customerIndex * 6;
     const items = customers + ((seed % 9 + 9) % 9) * 2;
     const netSalesCents = items * (2700 + ((seed % 19 + 19) % 19) * 125);
-    return [customers, netSalesCents, items];
+    const averageSpendCents = customers === 0 ? null : netSalesCents / customers;
+    return [customers, netSalesCents, items, averageSpendCents];
   }
 
   function formatUserMetric(value, index) {
-    return index === 1 ? usdFormat.format(value / 100) : numberFormat.format(value);
+    if (value === null) return "—";
+    return userCurrencyMetrics.has(index) ? usdFormat.format(value / 100) : numberFormat.format(value);
   }
 
   function appendUserTrend(row, value, baseline, index) {
@@ -3759,7 +3851,7 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     const metric = document.createElement("span");
     metric.className = "metric-comparison";
     metric.append(formatUserMetric(value, index));
-    if (value !== baseline) {
+    if (value !== null && baseline !== null && value !== baseline) {
       const up = value > baseline;
       const arrow = document.createElement("span");
       arrow.className = "trend-arrow " + (up ? "trend-up" : "trend-down");
@@ -3795,20 +3887,44 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
     };
   }
 
-  function renderUserPage() {
+  function updateUserView() {
     const selection = userSelection();
-    const { total, end } = selection;
+    const column = userSort.column;
+    for (const field of userColumns) {
+      if (!field.indicator) continue;
+      const direction = field === column ? userSort.direction : "none";
+      field.heading.setAttribute("aria-sort", direction);
+      field.indicator.textContent = { ascending: "↑", descending: "↓", none: "↕" }[direction];
+    }
+    if (!column) return selection;
+
+    const direction = userSort.direction === "ascending" ? 1 : -1;
+    const series = column.comparison ? "baseline" : "values";
+    const rows = Array.from({ length: selection.total }, (_, index) => userRowAt(selection, index));
+    rows.sort((left, right) => {
+      const a = left[series][column.metricIndex];
+      const b = right[series][column.metricIndex];
+      if (a === null) return b === null ? 0 : 1;
+      if (b === null) return -1;
+      return direction * (a - b);
+    });
+    return { ...selection, sortedRows: rows };
+  }
+
+  function renderUserPage() {
+    const { total, end } = userView;
     const rowsPerPage = Number(userPageSize.value);
     const pageCount = Math.max(1, Math.ceil(total / rowsPerPage));
     userPage = Math.min(userPage, pageCount);
     const offset = (userPage - 1) * rowsPerPage;
     const body = byId("user-records");
     body.replaceChildren();
-    const visibleCount = userColumns.filter(column => !column.heading.hidden).length;
-    userTable.style.minWidth = (visibleCount * 108) + "px";
+    const visibleColumns = userColumns.filter(column => !column.heading.hidden);
+    userTable.style.minWidth = visibleColumns.reduce((width, column) => width + (column.metricIndex === 3 ? 152 : 108), 0) + "px";
 
     for (let index = offset; index < Math.min(offset + rowsPerPage, total); index += 1) {
-      const { day, store, customer, comparison, values, baseline } = userRowAt(selection, index);
+      const { day, store, customer, comparison, values, baseline } =
+        userView.sortedRows?.[index] ?? userRowAt(userView, index);
       const row = body.insertRow();
       for (const text of [day, store, customer]) row.insertCell().textContent = text;
       values.forEach((value, index) => appendUserTrend(row, value, baseline[index], index));
@@ -3825,7 +3941,7 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
 
     if (!total) {
       const cell = body.insertRow().insertCell();
-      cell.colSpan = visibleCount;
+      cell.colSpan = visibleColumns.length;
       cell.className = "empty";
       cell.textContent = end ? "暂无匹配的用户数据" : "请选择有效的日期范围";
     }
@@ -3838,6 +3954,7 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
 
   function resetUserPage() {
     userPage = 1;
+    userView = updateUserView();
     renderUserPage();
   }
 
@@ -3856,21 +3973,23 @@ o60A0MnmSJdzZ5Pb/Iqr9ti9D+X/ANei9/1Q+tZdBJ//2Q==
   function* userCsvRows(selection, columns) {
     yield columns.map(column => column.label);
     for (let index = 0; index < selection.total; index += 1) {
-      const { day, store, customer, comparison, values, baseline } = userRowAt(selection, index);
+      const { day, store, customer, comparison, values, baseline } =
+        selection.sortedRows?.[index] ?? userRowAt(selection, index);
       const row = [day, store, customer, ...values, comparison, ...baseline];
-      row[4] = (values[1] / 100).toFixed(2);
-      row[8] = (baseline[1] / 100).toFixed(2);
-      yield columns.map(column => row[column.index]);
+      yield columns.map(column => {
+        const value = row[column.index];
+        if (value === null) return "";
+        return userCurrencyMetrics.has(column.metricIndex) ? (value / 100).toFixed(2) : value;
+      });
     }
   }
 
   userExport.addEventListener("click", () => {
-    const selection = userSelection();
     const columns = userColumns.filter(column => !column.heading.hidden);
-    downloadCsv("新老客_演示.csv", userCsvRows(selection, columns));
+    downloadCsv("新老客_演示.csv", userCsvRows(userView, columns));
   });
 
-  renderUserPage();
+  resetUserPage();
   render();
 
   const versionSelect = byId("prototype-version");
